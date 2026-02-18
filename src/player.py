@@ -107,9 +107,36 @@ class UserWebcamPlayer:
         # The classification value should be 0, 1, or 2 for neutral, happy or surprise respectively
 
         # return an integer (0, 1 or 2), otherwise the code will throw an error
-        return 1
-        pass
-    
+        try:
+            from tensorflow.keras.models import load_model
+
+            if not hasattr(self, "_model"):
+                self._model = load_model("results/basic_model_10_epochs_timestamp_1771305176.keras")
+
+            img_rgb = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
+
+            resized = cv2.resize(img_rgb, image_size)
+
+            resized = resized.astype("float32") / 255.0
+
+            resized = np.expand_dims(resized, axis=0)
+
+            predictions = self._model.predict(resized, verbose=0)
+
+            emotion = int(np.argmax(predictions[0]))
+
+            if emotion not in (0, 1, 2):
+                raise ValueError("Invalid class index returned by model.")
+
+            return emotion
+
+        except Exception as e:
+            print(f"Emotion detection failed: {e}")
+            return None
+        except Exception as e:
+            print(f"Emotion detection failed: {e}")
+            return None    
+        
     def get_move(self, board_state):
         row, col = None, None
         while row is None:
